@@ -38,10 +38,28 @@ export function applyTheme(choice: ThemeChoice): void {
   else root.dataset.theme = choice;
 }
 
+const DARK_QUERY = '(prefers-color-scheme: dark)';
+
+/** The OS preference right now. */
+export function systemTheme(): 'light' | 'dark' {
+  return window.matchMedia(DARK_QUERY).matches ? 'dark' : 'light';
+}
+
+/**
+ * Calls `onChange` every time the OS flips between light and dark.
+ * Returns a function that stops listening; React calls it when the component unmounts.
+ * Shaped for useSyncExternalStore(subscribe, getSnapshot).
+ */
+export function subscribeSystemTheme(onChange: () => void): () => void {
+  const query = window.matchMedia(DARK_QUERY);
+  query.addEventListener('change', onChange);
+  return () => query.removeEventListener('change', onChange);
+}
+
 /** What the user actually sees right now, after resolving 'system'. */
 export function effectiveTheme(choice: ThemeChoice): 'light' | 'dark' {
   if (choice !== 'system') return choice;
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  return systemTheme();
 }
 
 /**
